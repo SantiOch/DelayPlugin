@@ -17,8 +17,12 @@ class PrFinalMUSAudioProcessor  : public juce::AudioProcessor
 {
 public:
     juce::AudioProcessorValueTreeState apvts;
+    juce::AudioBuffer<float> captureBuffer;
+    juce::AudioBuffer<float> playbackBuffer;
+    int capturePos  = 0;
+    int playbackPos = 0;
+    bool isPlaying  = false;
     juce::AudioBuffer<float> delayBuffer;
-
     int writePosition = 0;
     
     //==============================================================================

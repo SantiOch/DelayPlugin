@@ -37,6 +37,10 @@ PrFinalMUSAudioProcessorEditor::PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioP
     delayAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.apvts, "delayTime", delaySlider);
     
     volumeAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(audioProcessor.apvts, "volume", volumeSlider);
+
+    reverseButton.setButtonText("Reverse Delay");
+    addAndMakeVisible(reverseButton);
+    reverseAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(audioProcessor.apvts, "reverseMode", reverseButton);
 }
 
 PrFinalMUSAudioProcessorEditor::~PrFinalMUSAudioProcessorEditor()
@@ -60,5 +64,6 @@ void PrFinalMUSAudioProcessorEditor::resized()
     // subcomponents in your editor..
     delaySlider.setBounds(20, 80, 100, 100);
     volumeSlider.setBounds(120, 80, 100, 100);
+    reverseButton.setBounds(20, 200, 150, 24);
 }
 

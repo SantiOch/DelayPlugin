@@ -31,6 +31,8 @@ private:
     juce::Slider delaySlider, volumeSlider;
     juce::Label delayLabel, volumeLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> delayAttach, volumeAttach;
+    juce::ToggleButton reverseButton;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> reverseAttach;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PrFinalMUSAudioProcessorEditor)
 };

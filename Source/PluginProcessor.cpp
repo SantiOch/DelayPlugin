@@ -29,7 +29,11 @@ PrFinalMUSAudioProcessor::PrFinalMUSAudioProcessor()
                             std::make_unique<juce::AudioParameterFloat>(
                                 juce::ParameterID("volume", 1),
                                 "Volume",
-                                0.0f, 1.0f, 0.8f)
+                                0.0f, 1.0f, 0.8f),
+                            std::make_unique<juce::AudioParameterBool>(
+                                juce::ParameterID("reverseMode", 1),
+                                "Reverse Mode",
+                                true)
                         })
 #endif
 {
@@ -107,7 +111,13 @@ void PrFinalMUSAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
 {
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
-    delayBuffer.setSize(getTotalNumOutputChannels(), (int)(getSampleRate() * 4.0));
+    int maxDelaySamples = (int)(sampleRate * 2.0);
+    captureBuffer.setSize(getTotalNumOutputChannels(), maxDelaySamples);
+    playbackBuffer.setSize(getTotalNumOutputChannels(), maxDelaySamples);
+    captureBuffer.clear();
+    playbackBuffer.clear();
+    capturePos = 0; playbackPos = 0; isPlaying = false;
+    delayBuffer.setSize(getTotalNumOutputChannels(), maxDelaySamples);
     delayBuffer.clear();
     writePosition = 0;
 }
@@ -144,6 +154,56 @@ bool PrFinalMUSAudioProcessor::isBusesLayoutSupported (const BusesLayout& layout
 }
 #endif
 
+static void processReverseDelay(PrFinalMUSAudioProcessor &object,
+                                juce::AudioBuffer<float> &buffer,
+                                int delaySamples,
+                                int numSamples,
+                                int totalNumInputChannels,
+                                float volume) {
+    for (int i = 0; i < numSamples; ++i) {
+        for (int ch = 0; ch < totalNumInputChannels; ++ch) {
+            object.captureBuffer.getWritePointer(ch)[object.capturePos] = buffer.getReadPointer(ch)[i];
+            buffer.getWritePointer(ch)[i] = object.isPlaying ? object.playbackBuffer.getReadPointer(ch)[object.playbackPos] * volume : 0.0f;
+        }
+        if (object.isPlaying && ++object.playbackPos >= delaySamples) {
+            object.isPlaying = false;
+            object.playbackPos = 0;
+        }
+        if (++object.capturePos >= delaySamples) {
+            for (int ch = 0; ch < totalNumInputChannels; ++ch) {
+                auto* cap = object.captureBuffer.getReadPointer(ch);
+                auto* pb  = object.playbackBuffer.getWritePointer(ch);
+                for (int j = 0; j < delaySamples; ++j) {
+                    pb[j] = cap[delaySamples - 1 - j];
+                }
+            }
+            object.capturePos = 0; object.playbackPos = 0; object.isPlaying = true;
+        }
+    }
+}
+
+static void processNormalDelay(PrFinalMUSAudioProcessor &object,
+                               juce::AudioBuffer<float> &buffer,
+                               int delaySamples,
+                               int numSamples,
+                               int totalNumInputChannels,
+                               float volume) {
+    int bufferSize = object.delayBuffer.getNumSamples();
+    for (int channel = 0; channel < totalNumInputChannels; ++channel) {
+        auto* channelData = buffer.getWritePointer(channel);
+        auto* delayData   = object.delayBuffer.getWritePointer(channel);
+        int localWritePos = object.writePosition;
+        for (int i = 0; i < numSamples; ++i) {
+            int readPos = (localWritePos - delaySamples + bufferSize) % bufferSize;
+            delayData[localWritePos] = channelData[i];
+            channelData[i] = delayData[readPos] * volume;
+            
+            if (++localWritePos >= bufferSize) localWritePos = 0;
+        }
+    }
+    object.writePosition = (object.writePosition + numSamples) % object.delayBuffer.getNumSamples();
+}
+
 void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
 
@@ -163,30 +223,15 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     // === DELAY ===
     float delayMs = *apvts.getRawParameterValue("delayTime");
     float volume = *apvts.getRawParameterValue("volume");
-    
-    int delaySamples = (int)(getSampleRate() * delayMs / 1000.0f);
-    int bufferSize = delayBuffer.getNumSamples();
+    bool reverse = *apvts.getRawParameterValue("reverseMode") > 0.5f;
+    int delaySamples = juce::jlimit(1, captureBuffer.getNumSamples(), (int)(getSampleRate() * delayMs / 1000.0f));
     int numSamples = buffer.getNumSamples();
-    
-    for (int channel = 0; channel < totalNumInputChannels; ++channel) {
-        auto* channelData = buffer.getWritePointer(channel);
-        auto* delayData = delayBuffer.getWritePointer(channel);
-    
-        int localWritePos = writePosition;
-        
-        for (int i = 0; i < numSamples; ++i) {
-            int readPos = (localWritePos - delaySamples + bufferSize) % bufferSize;
-            float input = channelData[i];
-            
-            delayData[localWritePos] = input;
-            channelData[i] = delayData[readPos] * volume;
-            
-            if (++localWritePos >= bufferSize)
-                localWritePos = 0;
-        }
+
+    if (reverse) {
+        processReverseDelay(*this, buffer, delaySamples, numSamples, totalNumInputChannels, volume);
+    } else {
+        processNormalDelay(*this, buffer, delaySamples, numSamples, totalNumInputChannels, volume);
     }
-    writePosition += numSamples;
-    writePosition %= bufferSize;
 }
 
 //==============================================================================
