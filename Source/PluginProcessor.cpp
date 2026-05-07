@@ -20,21 +20,7 @@ PrFinalMUSAudioProcessor::PrFinalMUSAudioProcessor()
                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
                      #endif
                        ),
-                        apvts(*this, nullptr, "Parameters",
-                        {
-                            std::make_unique<juce::AudioParameterFloat>(
-                                juce::ParameterID("delayTime", 1),
-                                "Delay Time",
-                                1.0f, 2000.0f, 400.0f),
-                            std::make_unique<juce::AudioParameterFloat>(
-                                juce::ParameterID("volume", 1),
-                                "Volume",
-                                0.0f, 1.0f, 0.8f),
-                            std::make_unique<juce::AudioParameterBool>(
-                                juce::ParameterID("reverseMode", 1),
-                                "Reverse Mode",
-                                true)
-                        })
+                        apvts(*this, nullptr, ProjectInfo::projectName, Utility::ParameterHelper::createParameterLayout())
 #endif
 {
 }
@@ -111,7 +97,7 @@ void PrFinalMUSAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
 {
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
-    int maxDelaySamples = (int)(sampleRate * 2.0);
+    int maxDelaySamples = (int)(sampleRate * 4.0);
     captureBuffer.setSize(getTotalNumOutputChannels(), maxDelaySamples);
     playbackBuffer.setSize(getTotalNumOutputChannels(), maxDelaySamples);
     captureBuffer.clear();
@@ -224,7 +210,37 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     float delayMs = *apvts.getRawParameterValue("delayTime");
     float volume = *apvts.getRawParameterValue("volume");
     bool reverse = *apvts.getRawParameterValue("reverseMode") > 0.5f;
-    int delaySamples = juce::jlimit(1, captureBuffer.getNumSamples(), (int)(getSampleRate() * delayMs / 1000.0f));
+    bool tempoSync = *apvts.getRawParameterValue("tempoSync") > 0.5f;
+
+    if (tempoSync) {
+        // Multiplicadores de negra (quarter note = 1.0)
+        static const float subdivMult[] = {
+            4.0f,       // 0: 1/1
+            2.0f,       // 1: 1/2
+            3.0f,       // 2: 1/2. (puntillo)
+            1.0f,       // 3: 1/4
+            1.5f,       // 4: 1/4. (puntillo)
+            0.5f,       // 5: 1/8
+            0.75f,      // 6: 1/8. (puntillo)
+            1.0f/3.0f,  // 7: 1/8T (tresillo)
+            0.25f,      // 8: 1/16
+            1.0f/6.0f   // 9: 1/16T (tresillo)
+        };
+        int subdivIndex = (int) *apvts.getRawParameterValue("subdivision") - 1;
+        auto* playHead = getPlayHead();
+        double bpm = 120.0;
+        if (playHead != nullptr) {
+            if (auto pos = playHead->getPosition()) {
+                if (auto b = pos->getBpm()) {
+                    bpm = *b;
+                }
+            }
+        }
+        float quarterNoteMs = (float)(60000.0 / bpm);
+        delayMs = quarterNoteMs * subdivMult[subdivIndex];
+    }
+
+    int delaySamples = juce::jlimit(1, captureBuffer.getNumSamples() - 1, (int)(getSampleRate() * delayMs / 1000.0f));
     int numSamples = buffer.getNumSamples();
 
     if (reverse) {
@@ -248,6 +264,9 @@ juce::AudioProcessorEditor* PrFinalMUSAudioProcessor::createEditor()
 //==============================================================================
 void PrFinalMUSAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
+    const auto state = apvts.copyState();
+    const auto xml (state.createXml());
+    copyXmlToBinary(*xml, destData);
     // You should use this method to store your parameters in the memory block.
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
@@ -255,6 +274,12 @@ void PrFinalMUSAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 
 void PrFinalMUSAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
+    const auto xmlState = getXmlFromBinary(data, sizeInBytes);
+    if (xmlState == nullptr) {
+        return;
+    }
+    const auto newTree = juce::ValueTree::fromXml(*xmlState);
+    apvts.replaceState(newTree);
     // You should use this method to restore your parameters from this memory block,
     // whose contents will have been created by the getStateInformation() call.
 }

@@ -80,6 +80,7 @@
 		06DB8403955E21109F1F6CF4 /* VST3 */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PrFinalMUS.vst3; sourceTree = BUILT_PRODUCTS_DIR; };
 		0B411A9601FCF4787D55120F /* juce_gui_basics */ /* juce_gui_basics */ = {isa = PBXFileReference; lastKnownFileType = folder; name = juce_gui_basics; path = /Users/santi/Dev/JUCE/modules/juce_gui_basics; sourceTree = "<absolute>"; };
 		0B537A2B348149605D1A5AED /* juce_gui_extra */ /* juce_gui_extra */ = {isa = PBXFileReference; lastKnownFileType = folder; name = juce_gui_extra; path = /Users/santi/Dev/JUCE/modules/juce_gui_extra; sourceTree = "<absolute>"; };
+		10439253105AD1F870E3FD5C /* ParameterHelper.h */ /* ParameterHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = ParameterHelper.h; path = ../../Source/ParameterHelper.h; sourceTree = SOURCE_ROOT; };
 		1903A0FFA5E4DA6E2AD39EAE /* Shared Code */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libPrFinalMUS.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		1B0EB71D9755EE4DC671C393 /* QuartzCore.framework */ /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		1BC2131B6FF386C7694B43BD /* CoreMIDI.framework */ /* CoreMIDI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = System/Library/Frameworks/CoreMIDI.framework; sourceTree = SDKROOT; };
@@ -290,6 +291,7 @@
 		C5CEDCEFDD3EFF84F22CA382 /* Source */ = {
 			isa = PBXGroup;
 			children = (
+				DA5C0507595A386F5A9AFEBF,
 				3D13EFDF3614B7A3BF0660C4,
 				01686793C8149EE651F11ABB,
 				A59342B14C2F603E95C17BD8,
@@ -304,6 +306,14 @@
 				C5CEDCEFDD3EFF84F22CA382,
 			);
 			name = PrFinalMUS;
+			sourceTree = "<group>";
+		};
+		DA5C0507595A386F5A9AFEBF /* Utils */ = {
+			isa = PBXGroup;
+			children = (
+				10439253105AD1F870E3FD5C,
+			);
+			name = Utils;
 			sourceTree = "<group>";
 		};
 		EBFF48C1728555B18D86D2D6 /* Products */ = {

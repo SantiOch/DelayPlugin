@@ -4,6 +4,10 @@
               addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
   <MAINGROUP id="O764yK" name="PrFinalMUS">
     <GROUP id="{685FF23C-CC36-1967-54E3-1DB78CF8CB5D}" name="Source">
+      <GROUP id="{525AE27C-E704-07CC-C2C4-198364F5A794}" name="Utils">
+        <FILE id="S0cfY2" name="ParameterHelper.h" compile="0" resource="0"
+              file="Source/ParameterHelper.h"/>
+      </GROUP>
       <FILE id="uIhhhK" name="PluginProcessor.cpp" compile="1" resource="0"
             file="Source/PluginProcessor.cpp"/>
       <FILE id="PK1wur" name="PluginProcessor.h" compile="0" resource="0"
