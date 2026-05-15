@@ -65,13 +65,13 @@ PrFinalMUSAudioProcessorEditor::PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioP
     setResizable(true, true);
     setSize(600, 540);
 
-    for (auto id : { "delayTime", "volume", "delayMode", "tempoSync", "subdivision" })
+    for (auto id : { "delayTime", "volume", "dry", "wet", "delayMode", "tempoSync", "subdivision" })
         audioProcessor.apvts.addParameterListener(id, this);
 }
 
 PrFinalMUSAudioProcessorEditor::~PrFinalMUSAudioProcessorEditor()
 {
-    for (auto id : { "delayTime", "volume", "delayMode", "tempoSync", "subdivision" })
+    for (auto id : { "delayTime", "volume", "dry", "wet", "delayMode", "tempoSync", "subdivision" })
         audioProcessor.apvts.removeParameterListener(id, this);
 }
 

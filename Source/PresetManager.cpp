@@ -12,9 +12,9 @@
 
 PresetManager::PresetManager(juce::AudioProcessorValueTreeState& a) : apvts(a)
 {
-    builtInPresets.add({ "Clean Stereo",  400.0f, 0.8f, "Stereo",    false, "1/4" });
-    builtInPresets.add({ "Ping Pong 1/8", 250.0f, 0.7f, "Ping Pong", true,  "1/8" });
-    builtInPresets.add({ "Reverse Wash",  800.0f, 0.7f, "Reverse",   false, "1/4" });
+    builtInPresets.add({ "Clean Stereo",  400.0f, 0.8f, 1.0f, 1.0f, "Stereo",    false, "1/4" });
+    builtInPresets.add({ "Ping Pong 1/8", 250.0f, 0.7f, 1.0f, 1.0f, "Ping Pong", true,  "1/8" });
+    builtInPresets.add({ "Reverse Wash",  800.0f, 0.7f, 1.0f, 0.8f, "Reverse",   false, "1/4" });
 }
 
 PresetManager::~PresetManager() {}
@@ -36,6 +36,8 @@ void PresetManager::applyPresetData(const PresetData& p)
         apvts.getParameterRange("delayTime").convertTo0to1(p.delayTime));
     apvts.getParameter("volume")->setValueNotifyingHost(
         apvts.getParameterRange("volume").convertTo0to1(p.volume));
+    apvts.getParameter("dry")->setValueNotifyingHost(p.dry);
+    apvts.getParameter("wet")->setValueNotifyingHost(p.wet);
     apvts.getParameter("tempoSync")->setValueNotifyingHost(p.tempoSync ? 1.0f : 0.0f);
     setChoice(apvts, "delayMode",   p.delayMode);
     setChoice(apvts, "subdivision", p.subdivision);

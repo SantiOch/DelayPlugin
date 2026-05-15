@@ -32,6 +32,8 @@ private:
         juce::String name;
         float delayTime;
         float volume;
+        float dry;
+        float wet;
         juce::String delayMode;
         bool tempoSync;
         juce::String subdivision;

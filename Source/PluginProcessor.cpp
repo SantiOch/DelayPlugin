@@ -235,7 +235,9 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     // audio processing...
     // === DELAY ===
     float delayMs = *apvts.getRawParameterValue("delayTime");
-    float volume = *apvts.getRawParameterValue("volume");
+    float volume  = *apvts.getRawParameterValue("volume");
+    float dry     = *apvts.getRawParameterValue("dry");
+    float wet     = *apvts.getRawParameterValue("wet");
     auto* modeParam = apvts.getParameter("delayMode");
     juce::String delayMode = modeParam -> getCurrentValueAsText();
     bool tempoSync = *apvts.getRawParameterValue("tempoSync") > 0.5f;
@@ -263,12 +265,24 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     int delaySamples = juce::jlimit(1, captureBuffer.getNumSamples() - 1, (int)(getSampleRate() * delayMs / 1000.0f));
     int numSamples = buffer.getNumSamples();
 
+    // Save dry signal
+    juce::AudioBuffer<float> dryBuffer(totalNumInputChannels, numSamples);
+    for (int ch = 0; ch < totalNumInputChannels; ++ch)
+        dryBuffer.copyFrom(ch, 0, buffer, ch, 0, numSamples);
+
     if (delayMode == "Reverse") {
         processReverseDelay(buffer, delaySamples, numSamples, totalNumInputChannels, volume);
     } else if (delayMode == "Ping Pong") {
         processPingPongDelay(buffer, delaySamples, numSamples, volume);
     } else {
         processNormalDelay(buffer, delaySamples, numSamples, totalNumInputChannels, volume);
+    }
+
+    // Blend dry + wet
+    for (int ch = 0; ch < totalNumInputChannels; ++ch)
+    {
+        buffer.applyGain(ch, 0, numSamples, wet);
+        buffer.addFrom(ch, 0, dryBuffer, ch, 0, numSamples, dry);
     }
 }
 
