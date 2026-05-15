@@ -74,6 +74,9 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
 private:
+    void processNormalDelay  (juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, int totalNumInputChannels, float volume);
+    void processPingPongDelay(juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, float volume);
+    void processReverseDelay (juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, int totalNumInputChannels, float volume);
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PrFinalMUSAudioProcessor)
 };

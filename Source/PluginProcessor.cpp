@@ -140,45 +140,42 @@ bool PrFinalMUSAudioProcessor::isBusesLayoutSupported (const BusesLayout& layout
 }
 #endif
 
-static void processReverseDelay(PrFinalMUSAudioProcessor &object,
-                                juce::AudioBuffer<float> &buffer,
-                                int delaySamples,
-                                int numSamples,
-                                int totalNumInputChannels,
-                                float volume) {
+void PrFinalMUSAudioProcessor::processReverseDelay(juce::AudioBuffer<float> &buffer,
+                                                   int delaySamples,
+                                                   int numSamples,
+                                                   int totalNumInputChannels,
+                                                   float volume) {
     for (int i = 0; i < numSamples; ++i) {
         for (int ch = 0; ch < totalNumInputChannels; ++ch) {
-            object.captureBuffer.getWritePointer(ch)[object.capturePos] = buffer.getReadPointer(ch)[i];
-            buffer.getWritePointer(ch)[i] = object.isPlaying ? object.playbackBuffer.getReadPointer(ch)[object.playbackPos] * volume : 0.0f;
+            captureBuffer.getWritePointer(ch)[capturePos] = buffer.getReadPointer(ch)[i];
+            buffer.getWritePointer(ch)[i] = isPlaying ? playbackBuffer.getReadPointer(ch)[playbackPos] * volume : 0.0f;
         }
-        if (object.isPlaying && ++object.playbackPos >= delaySamples) {
-            object.isPlaying = false;
-            object.playbackPos = 0;
+        if (isPlaying && ++playbackPos >= delaySamples) {
+            isPlaying = false;
+            playbackPos = 0;
         }
-        if (++object.capturePos >= delaySamples) {
+        if (++capturePos >= delaySamples) {
             for (int ch = 0; ch < totalNumInputChannels; ++ch) {
-                auto* cap = object.captureBuffer.getReadPointer(ch);
-                auto* pb  = object.playbackBuffer.getWritePointer(ch);
-                for (int j = 0; j < delaySamples; ++j) {
+                auto* cap = captureBuffer.getReadPointer(ch);
+                auto* pb  = playbackBuffer.getWritePointer(ch);
+                for (int j = 0; j < delaySamples; ++j)
                     pb[j] = cap[delaySamples - 1 - j];
-                }
             }
-            object.capturePos = 0; object.playbackPos = 0; object.isPlaying = true;
+            capturePos = 0; playbackPos = 0; isPlaying = true;
         }
     }
 }
 
-static void processPingPongDelay(PrFinalMUSAudioProcessor &object,
-                                juce::AudioBuffer<float> &buffer,
-                                int delaySamples,
-                                int numSamples,
-                                float volume) {
-    int bufferSize = object.delayBuffer.getNumSamples();
-    auto* delayL = object.delayBuffer.getWritePointer(0);
-    auto* delayR = object.delayBuffer.getWritePointer(1);
+void PrFinalMUSAudioProcessor::processPingPongDelay(juce::AudioBuffer<float> &buffer,
+                                                    int delaySamples,
+                                                    int numSamples,
+                                                    float volume) {
+    int bufferSize = delayBuffer.getNumSamples();
+    auto* delayL = delayBuffer.getWritePointer(0);
+    auto* delayR = delayBuffer.getWritePointer(1);
     auto* outL = buffer.getWritePointer(0);
     auto* outR = buffer.getWritePointer(1);
-    int localWritePos = object.writePosition;
+    int localWritePos = writePosition;
 
     for (int i = 0; i < numSamples; ++i) {
         float mono = (outL[i] + outR[i]) * 0.5f;
@@ -187,8 +184,6 @@ static void processPingPongDelay(PrFinalMUSAudioProcessor &object,
         float echoL = delayL[readPos] * volume;
         float echoR = delayR[readPos] * volume;
 
-        // Input goes into L. L echo feeds R. R echo feeds back into L.
-        // Both read at the same delay time — they just chain into each other.
         delayL[localWritePos] = mono + echoR;
         delayR[localWritePos] = echoL;
 
@@ -197,29 +192,27 @@ static void processPingPongDelay(PrFinalMUSAudioProcessor &object,
 
         if (++localWritePos >= bufferSize) localWritePos = 0;
     }
-    object.writePosition = (object.writePosition + numSamples) % bufferSize;
+    writePosition = (writePosition + numSamples) % bufferSize;
 }
 
-static void processNormalDelay(PrFinalMUSAudioProcessor &object,
-                               juce::AudioBuffer<float> &buffer,
-                               int delaySamples,
-                               int numSamples,
-                               int totalNumInputChannels,
-                               float volume) {
-    int bufferSize = object.delayBuffer.getNumSamples();
+void PrFinalMUSAudioProcessor::processNormalDelay(juce::AudioBuffer<float> &buffer,
+                                                  int delaySamples,
+                                                  int numSamples,
+                                                  int totalNumInputChannels,
+                                                  float volume) {
+    int bufferSize = delayBuffer.getNumSamples();
     for (int channel = 0; channel < totalNumInputChannels; ++channel) {
         auto* channelData = buffer.getWritePointer(channel);
-        auto* delayData   = object.delayBuffer.getWritePointer(channel);
-        int localWritePos = object.writePosition;
+        auto* delayData   = delayBuffer.getWritePointer(channel);
+        int localWritePos = writePosition;
         for (int i = 0; i < numSamples; ++i) {
             int readPos = (localWritePos - delaySamples + bufferSize) % bufferSize;
             delayData[localWritePos] = channelData[i];
             channelData[i] = delayData[readPos] * volume;
-            
             if (++localWritePos >= bufferSize) localWritePos = 0;
         }
     }
-    object.writePosition = (object.writePosition + numSamples) % object.delayBuffer.getNumSamples();
+    writePosition = (writePosition + numSamples) % delayBuffer.getNumSamples();
 }
 
 void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
@@ -266,11 +259,11 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     int numSamples = buffer.getNumSamples();
 
     if (delayMode == "Reverse") {
-        processReverseDelay(*this, buffer, delaySamples, numSamples, totalNumInputChannels, volume);
+        processReverseDelay(buffer, delaySamples, numSamples, totalNumInputChannels, volume);
     } else if (delayMode == "Ping Pong") {
-        processPingPongDelay(*this, buffer, delaySamples, numSamples, volume);
+        processPingPongDelay(buffer, delaySamples, numSamples, volume);
     } else {
-        processNormalDelay(*this, buffer, delaySamples, numSamples, totalNumInputChannels, volume);
+        processNormalDelay(buffer, delaySamples, numSamples, totalNumInputChannels, volume);
     }
 }
 
