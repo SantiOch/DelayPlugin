@@ -168,6 +168,38 @@ static void processReverseDelay(PrFinalMUSAudioProcessor &object,
     }
 }
 
+static void processPingPongDelay(PrFinalMUSAudioProcessor &object,
+                                juce::AudioBuffer<float> &buffer,
+                                int delaySamples,
+                                int numSamples,
+                                float volume) {
+    int bufferSize = object.delayBuffer.getNumSamples();
+    auto* delayL = object.delayBuffer.getWritePointer(0);
+    auto* delayR = object.delayBuffer.getWritePointer(1);
+    auto* outL = buffer.getWritePointer(0);
+    auto* outR = buffer.getWritePointer(1);
+    int localWritePos = object.writePosition;
+
+    for (int i = 0; i < numSamples; ++i) {
+        float mono = (outL[i] + outR[i]) * 0.5f;
+        int readPos = (localWritePos - delaySamples + bufferSize) % bufferSize;
+
+        float echoL = delayL[readPos] * volume;
+        float echoR = delayR[readPos] * volume;
+
+        // Input goes into L. L echo feeds R. R echo feeds back into L.
+        // Both read at the same delay time — they just chain into each other.
+        delayL[localWritePos] = mono + echoR;
+        delayR[localWritePos] = echoL;
+
+        outL[i] = echoL;
+        outR[i] = echoR;
+
+        if (++localWritePos >= bufferSize) localWritePos = 0;
+    }
+    object.writePosition = (object.writePosition + numSamples) % bufferSize;
+}
+
 static void processNormalDelay(PrFinalMUSAudioProcessor &object,
                                juce::AudioBuffer<float> &buffer,
                                int delaySamples,
@@ -209,7 +241,8 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     // === DELAY ===
     float delayMs = *apvts.getRawParameterValue("delayTime");
     float volume = *apvts.getRawParameterValue("volume");
-    bool reverse = *apvts.getRawParameterValue("reverseMode") > 0.5f;
+    auto* modeParam = apvts.getParameter("delayMode");
+    juce::String delayMode = modeParam->getCurrentValueAsText();
     bool tempoSync = *apvts.getRawParameterValue("tempoSync") > 0.5f;
 
     if (tempoSync) {
@@ -232,8 +265,10 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     int delaySamples = juce::jlimit(1, captureBuffer.getNumSamples() - 1, (int)(getSampleRate() * delayMs / 1000.0f));
     int numSamples = buffer.getNumSamples();
 
-    if (reverse) {
+    if (delayMode == "Reverse") {
         processReverseDelay(*this, buffer, delaySamples, numSamples, totalNumInputChannels, volume);
+    } else if (delayMode == "Ping Pong") {
+        processPingPongDelay(*this, buffer, delaySamples, numSamples, volume);
     } else {
         processNormalDelay(*this, buffer, delaySamples, numSamples, totalNumInputChannels, volume);
     }
