@@ -20,25 +20,17 @@ class ParameterHelper {
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout() {
         return juce::AudioProcessorValueTreeState::ParameterLayout{
             std::make_unique<juce::AudioParameterFloat>(
-                juce::ParameterID("delayTime", 1),
-                "Delay Time",
-                1.0f, 2000.0f, 400.0f),
+                juce::ParameterID("delayTime", 1), "Delay Time", 1.0f, 2000.0f, 400.0f),
             std::make_unique<juce::AudioParameterFloat>(
-                juce::ParameterID("volume", 1),
-                "Volume",
-                0.0f, 1.0f, 0.8f),
+                juce::ParameterID("volume", 1), "Volume", 0.0f, 1.0f, 0.8f),
             std::make_unique<juce::AudioParameterBool>(
-                juce::ParameterID("reverseMode", 1),
-                "Reverse Mode",
-                true),
+                juce::ParameterID("reverseMode", 1), "Reverse Mode", true),
             std::make_unique<juce::AudioParameterBool>(
-                juce::ParameterID("tempoSync", 1),
-                "Tempo Sync",
-                false),
-            std::make_unique<juce::AudioParameterInt>(
-                juce::ParameterID("subdivision", 1),
-                "Subdivision",
-                1, 10, 4)
+                juce::ParameterID("tempoSync", 1), "Tempo Sync", false),
+            std::make_unique<juce::AudioParameterChoice>(
+                juce::ParameterID("subdivision", 1), "Subdivision", juce::StringArray {
+                    "1/1","1/2","1/2.","1/4","1/4.","1/8","1/8.","1/8T","1/16","1/16T"
+                }, 0)
         };
     }
 };

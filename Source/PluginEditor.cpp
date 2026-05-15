@@ -41,8 +41,8 @@ void PrFinalMUSAudioProcessorEditor::resized()
     // This is generally where you'll want to lay out the positions of any
     // subcomponents in your editor..
     genericAudioProcessorEditor.setBounds(getLocalBounds()
-                                          .withSizeKeepingCentre(getLocalBounds()
-                                                                 .proportionOfWidth(0.9f),
-                                                                 getLocalBounds().proportionOfHeight(0.5f)));
+                                          .withSizeKeepingCentre(getLocalBounds().proportionOfWidth(0.9f),
+                                                                 getLocalBounds().proportionOfHeight(0.5f))
+    );
 }
 

@@ -214,30 +214,19 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
 
     if (tempoSync) {
         // Multiplicadores de negra (quarter note = 1.0)
-        static const float subdivMult[] = {
-            4.0f,       // 0: 1/1
-            2.0f,       // 1: 1/2
-            3.0f,       // 2: 1/2. (puntillo)
-            1.0f,       // 3: 1/4
-            1.5f,       // 4: 1/4. (puntillo)
-            0.5f,       // 5: 1/8
-            0.75f,      // 6: 1/8. (puntillo)
-            1.0f/3.0f,  // 7: 1/8T (tresillo)
-            0.25f,      // 8: 1/16
-            1.0f/6.0f   // 9: 1/16T (tresillo)
-        };
-        int subdivIndex = (int) *apvts.getRawParameterValue("subdivision") - 1;
+        auto* param = apvts.getParameter("subdivision");
+        juce::String subdivision = param -> getCurrentValueAsText();
         auto* playHead = getPlayHead();
         double bpm = 120.0;
         if (playHead != nullptr) {
-            if (auto pos = playHead->getPosition()) {
-                if (auto b = pos->getBpm()) {
+            if (auto pos = playHead -> getPosition()) {
+                if (auto b = pos -> getBpm()) {
                     bpm = *b;
                 }
             }
         }
         float quarterNoteMs = (float)(60000.0 / bpm);
-        delayMs = quarterNoteMs * subdivMult[subdivIndex];
+        delayMs = quarterNoteMs * mapa[subdivision];
     }
 
     int delaySamples = juce::jlimit(1, captureBuffer.getNumSamples() - 1, (int)(getSampleRate() * delayMs / 1000.0f));

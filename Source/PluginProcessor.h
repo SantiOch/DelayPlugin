@@ -24,7 +24,18 @@ public:
     bool isPlaying  = false;
     juce::AudioBuffer<float> delayBuffer;
     int writePosition = 0;
-    
+    std::unordered_map<juce::String, float> mapa = {
+        {"1/1",   4.0f},
+        {"1/2",   2.0f},
+        {"1/2.",  3.0f},        // puntillo
+        {"1/4",   1.0f},
+        {"1/4.",  1.5f},        // puntillo
+        {"1/8",   0.5f},
+        {"1/8.",  0.75f},       // puntillo
+        {"1/8T",  1.0f / 3.0f}, // tresillo
+        {"1/16",  0.25f},
+        {"1/16T", 1.0f / 6.0f}  // tresillo
+    };
     //==============================================================================
     PrFinalMUSAudioProcessor();
     ~PrFinalMUSAudioProcessor() override;
