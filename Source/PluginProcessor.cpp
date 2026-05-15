@@ -8,6 +8,7 @@
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "ParameterHelper.h"
 
 //==============================================================================
 PrFinalMUSAudioProcessor::PrFinalMUSAudioProcessor()
@@ -20,7 +21,8 @@ PrFinalMUSAudioProcessor::PrFinalMUSAudioProcessor()
                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
                      #endif
                        ),
-                        apvts(*this, nullptr, ProjectInfo::projectName, Utility::ParameterHelper::createParameterLayout())
+                        apvts(*this, nullptr, ProjectInfo::projectName, Utility::ParameterHelper::createParameterLayout()),
+                        presetManager(apvts)
 #endif
 {
 }

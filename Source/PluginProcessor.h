@@ -9,6 +9,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "PresetManager.h"
 
 //==============================================================================
 /**
@@ -17,6 +18,7 @@ class PrFinalMUSAudioProcessor  : public juce::AudioProcessor
 {
 public:
     juce::AudioProcessorValueTreeState apvts;
+    PresetManager presetManager;
     juce::AudioBuffer<float> captureBuffer;
     juce::AudioBuffer<float> playbackBuffer;
     int capturePos  = 0;

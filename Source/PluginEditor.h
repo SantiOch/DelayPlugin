@@ -10,26 +10,28 @@
 
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
-#include "ParameterHelper.h"
 
-//==============================================================================
-/**
-*/
-class PrFinalMUSAudioProcessorEditor  : public juce::AudioProcessorEditor
+class PrFinalMUSAudioProcessorEditor : public juce::AudioProcessorEditor,
+                                       public juce::AudioProcessorValueTreeState::Listener
 {
 public:
     PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioProcessor&);
     ~PrFinalMUSAudioProcessorEditor() override;
 
-    //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
+    void parameterChanged(const juce::String&, float) override;
 
 private:
-    // This reference is provided as a quick way for your editor to
-    // access the processor object that created it.
     PrFinalMUSAudioProcessor& audioProcessor;
     juce::GenericAudioProcessorEditor genericAudioProcessorEditor;
+
+    juce::ComboBox presetBox;
+    juce::TextButton saveButton   { "Save" };
+    juce::TextButton deleteButton { "Delete" };
+
+    void refreshPresetBox();
+    bool isLoadingPreset = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PrFinalMUSAudioProcessorEditor)
 };
