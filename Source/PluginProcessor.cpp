@@ -235,7 +235,7 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     float delayMs = *apvts.getRawParameterValue("delayTime");
     float volume = *apvts.getRawParameterValue("volume");
     auto* modeParam = apvts.getParameter("delayMode");
-    juce::String delayMode = modeParam->getCurrentValueAsText();
+    juce::String delayMode = modeParam -> getCurrentValueAsText();
     bool tempoSync = *apvts.getRawParameterValue("tempoSync") > 0.5f;
 
     if (tempoSync) {
@@ -253,6 +253,9 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         }
         float quarterNoteMs = (float)(60000.0 / bpm);
         delayMs = quarterNoteMs * mapa[subdivision];
+        apvts.getParameter("delayTime") -> setValueNotifyingHost(
+            apvts.getParameterRange("delayTime").convertTo0to1(delayMs)
+        );
     }
 
     int delaySamples = juce::jlimit(1, captureBuffer.getNumSamples() - 1, (int)(getSampleRate() * delayMs / 1000.0f));
