@@ -21,7 +21,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void parameterChanged(const juce::String&, float) override;
-
+    void forEachParameterId(const std::function<void(const char*)>& fn);
 private:
     PrFinalMUSAudioProcessor& audioProcessor;
     juce::GenericAudioProcessorEditor genericAudioProcessorEditor;

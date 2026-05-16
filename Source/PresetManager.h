@@ -27,8 +27,7 @@ public:
 private:
     juce::AudioProcessorValueTreeState& apvts;
 
-    struct PresetData
-    {
+    struct PresetData {
         juce::String name;
         float delayTime;
         float volume;

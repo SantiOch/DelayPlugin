@@ -27,19 +27,14 @@ PrFinalMUSAudioProcessor::PrFinalMUSAudioProcessor()
 {
 }
 
-
-PrFinalMUSAudioProcessor::~PrFinalMUSAudioProcessor()
-{
-}
+PrFinalMUSAudioProcessor::~PrFinalMUSAudioProcessor() {}
 
 //==============================================================================
-const juce::String PrFinalMUSAudioProcessor::getName() const
-{
+const juce::String PrFinalMUSAudioProcessor::getName() const {
     return JucePlugin_Name;
 }
 
-bool PrFinalMUSAudioProcessor::acceptsMidi() const
-{
+bool PrFinalMUSAudioProcessor::acceptsMidi() const {
    #if JucePlugin_WantsMidiInput
     return true;
    #else
@@ -47,8 +42,7 @@ bool PrFinalMUSAudioProcessor::acceptsMidi() const
    #endif
 }
 
-bool PrFinalMUSAudioProcessor::producesMidi() const
-{
+bool PrFinalMUSAudioProcessor::producesMidi() const {
    #if JucePlugin_ProducesMidiOutput
     return true;
    #else
@@ -56,8 +50,7 @@ bool PrFinalMUSAudioProcessor::producesMidi() const
    #endif
 }
 
-bool PrFinalMUSAudioProcessor::isMidiEffect() const
-{
+bool PrFinalMUSAudioProcessor::isMidiEffect() const {
    #if JucePlugin_IsMidiEffect
     return true;
    #else
@@ -65,38 +58,29 @@ bool PrFinalMUSAudioProcessor::isMidiEffect() const
    #endif
 }
 
-double PrFinalMUSAudioProcessor::getTailLengthSeconds() const
-{
+double PrFinalMUSAudioProcessor::getTailLengthSeconds() const {
     return 0.0;
 }
 
-int PrFinalMUSAudioProcessor::getNumPrograms()
-{
+int PrFinalMUSAudioProcessor::getNumPrograms() {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
                 // so this should be at least 1, even if you're not really implementing programs.
 }
 
-int PrFinalMUSAudioProcessor::getCurrentProgram()
-{
+int PrFinalMUSAudioProcessor::getCurrentProgram() {
     return 0;
 }
 
-void PrFinalMUSAudioProcessor::setCurrentProgram (int index)
-{
-}
+void PrFinalMUSAudioProcessor::setCurrentProgram (int index){}
 
-const juce::String PrFinalMUSAudioProcessor::getProgramName (int index)
-{
+const juce::String PrFinalMUSAudioProcessor::getProgramName (int index){
     return {};
 }
 
-void PrFinalMUSAudioProcessor::changeProgramName (int index, const juce::String& newName)
-{
-}
+void PrFinalMUSAudioProcessor::changeProgramName (int index, const juce::String& newName){}
 
 //==============================================================================
-void PrFinalMUSAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
-{
+void PrFinalMUSAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock) {
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
     int maxDelaySamples = (int)(sampleRate * 4.0);
@@ -110,15 +94,13 @@ void PrFinalMUSAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     writePosition = 0;
 }
 
-void PrFinalMUSAudioProcessor::releaseResources()
-{
+void PrFinalMUSAudioProcessor::releaseResources() {
     // When playback stops, you can use this as an opportunity to free up any
     // spare memory, etc.
 }
 
 #ifndef JucePlugin_PreferredChannelConfigurations
-bool PrFinalMUSAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
+bool PrFinalMUSAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const {
   #if JucePlugin_IsMidiEffect
     juce::ignoreUnused (layouts);
     return true;
@@ -217,8 +199,7 @@ void PrFinalMUSAudioProcessor::processNormalDelay(juce::AudioBuffer<float> &buff
     writePosition = (writePosition + numSamples) % delayBuffer.getNumSamples();
 }
 
-void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
-{
+void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
 
     juce::ScopedNoDenormals noDenormals;
     auto totalNumInputChannels  = getTotalNumInputChannels();
@@ -233,11 +214,12 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         buffer.clear (i, 0, buffer.getNumSamples());
     // This is the place where you'd normally do the guts of your plugin's
     // audio processing...
+    
     // === DELAY ===
     float delayMs = *apvts.getRawParameterValue("delayTime");
     float volume  = *apvts.getRawParameterValue("volume");
-    float dry     = *apvts.getRawParameterValue("dry");
-    float wet     = *apvts.getRawParameterValue("wet");
+    float dry = *apvts.getRawParameterValue("dry");
+    float wet = *apvts.getRawParameterValue("wet");
     auto* modeParam = apvts.getParameter("delayMode");
     juce::String delayMode = modeParam -> getCurrentValueAsText();
     bool tempoSync = *apvts.getRawParameterValue("tempoSync") > 0.5f;
@@ -279,50 +261,44 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     }
 
     // Blend dry + wet
-    for (int ch = 0; ch < totalNumInputChannels; ++ch)
-    {
+    for (int ch = 0; ch < totalNumInputChannels; ++ch) {
         buffer.applyGain(ch, 0, numSamples, wet);
         buffer.addFrom(ch, 0, dryBuffer, ch, 0, numSamples, dry);
     }
 }
 
 //==============================================================================
-bool PrFinalMUSAudioProcessor::hasEditor() const
-{
+bool PrFinalMUSAudioProcessor::hasEditor() const {
     return true; // (change this to false if you choose to not supply an editor)
 }
 
-juce::AudioProcessorEditor* PrFinalMUSAudioProcessor::createEditor()
-{
+juce::AudioProcessorEditor* PrFinalMUSAudioProcessor::createEditor() {
     return new PrFinalMUSAudioProcessorEditor (*this);
 }
 
 //==============================================================================
-void PrFinalMUSAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
-{
-    const auto state = apvts.copyState();
-    const auto xml (state.createXml());
-    copyXmlToBinary(*xml, destData);
+void PrFinalMUSAudioProcessor::getStateInformation (juce::MemoryBlock& destData) {
     // You should use this method to store your parameters in the memory block.
     // You could do that either as raw data, or use the XML or ValueTree classes
     // as intermediaries to make it easy to save and load complex data.
+    const auto state = apvts.copyState();
+    const auto xml (state.createXml());
+    copyXmlToBinary(*xml, destData);
 }
 
-void PrFinalMUSAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
-{
+void PrFinalMUSAudioProcessor::setStateInformation (const void* data, int sizeInBytes) {
+    // You should use this method to restore your parameters from this memory block,
+    // whose contents will have been created by the getStateInformation() call.
     const auto xmlState = getXmlFromBinary(data, sizeInBytes);
     if (xmlState == nullptr) {
         return;
     }
     const auto newTree = juce::ValueTree::fromXml(*xmlState);
     apvts.replaceState(newTree);
-    // You should use this method to restore your parameters from this memory block,
-    // whose contents will have been created by the getStateInformation() call.
 }
 
 //==============================================================================
 // This creates new instances of the plugin..
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
-{
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
     return new PrFinalMUSAudioProcessor();
 }

@@ -9,9 +9,10 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-PrFinalMUSAudioProcessorEditor::PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioProcessor& p)
-    : AudioProcessorEditor (&p), audioProcessor (p), genericAudioProcessorEditor(p)
-{
+PrFinalMUSAudioProcessorEditor::PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioProcessor& p) :
+                                                                AudioProcessorEditor (&p),
+                                                                audioProcessor (p),
+                                                                genericAudioProcessorEditor(p) {
     addAndMakeVisible(genericAudioProcessorEditor);
     addAndMakeVisible(presetBox);
     addAndMakeVisible(saveButton);
@@ -22,8 +23,7 @@ PrFinalMUSAudioProcessorEditor::PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioP
 
     presetBox.onChange = [this] {
         int index = presetBox.getSelectedItemIndex();
-        if (index >= 0)
-        {
+        if (index >= 0) {
             isLoadingPreset = true;
             audioProcessor.presetManager.loadPreset(index);
             isLoadingPreset = false;
@@ -34,8 +34,7 @@ PrFinalMUSAudioProcessorEditor::PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioP
     deleteButton.setEnabled(false);
     deleteButton.onClick = [this] {
         int index = presetBox.getSelectedItemIndex();
-        if (index >= audioProcessor.presetManager.getNumBuiltInPresets())
-        {
+        if (index >= audioProcessor.presetManager.getNumBuiltInPresets()) {
             audioProcessor.presetManager.deletePreset(index);
             refreshPresetBox();
             presetBox.setSelectedId(0, juce::dontSendNotification);
@@ -45,15 +44,13 @@ PrFinalMUSAudioProcessorEditor::PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioP
 
     saveButton.onClick = [this] {
         auto* dialog = new juce::AlertWindow("Save Preset", "Enter preset name:", juce::MessageBoxIconType::NoIcon);
-        dialog->addTextEditor("name", "", "Name:");
-        dialog->addButton("Save",   1, juce::KeyPress(juce::KeyPress::returnKey));
-        dialog->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
-        dialog->enterModalState(true, juce::ModalCallbackFunction::create([this, dialog](int result) {
-            if (result == 1)
-            {
+        dialog -> addTextEditor("name", "", "Name:");
+        dialog -> addButton("Save",   1, juce::KeyPress(juce::KeyPress::returnKey));
+        dialog -> addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+        dialog -> enterModalState(true, juce::ModalCallbackFunction::create([this, dialog](int result) {
+            if (result == 1) {
                 auto name = dialog->getTextEditorContents("name");
-                if (name.isNotEmpty())
-                {
+                if (name.isNotEmpty()) {
                     audioProcessor.presetManager.saveCurrentAsPreset(name);
                     refreshPresetBox();
                 }
@@ -64,19 +61,16 @@ PrFinalMUSAudioProcessorEditor::PrFinalMUSAudioProcessorEditor (PrFinalMUSAudioP
 
     setResizable(true, true);
     setSize(600, 540);
-
-    for (auto id : { "delayTime", "volume", "dry", "wet", "delayMode", "tempoSync", "subdivision" })
+    forEachParameterId([this](const char* id) {
         audioProcessor.apvts.addParameterListener(id, this);
+    });
 }
 
-PrFinalMUSAudioProcessorEditor::~PrFinalMUSAudioProcessorEditor()
-{
-    for (auto id : { "delayTime", "volume", "dry", "wet", "delayMode", "tempoSync", "subdivision" })
-        audioProcessor.apvts.removeParameterListener(id, this);
+PrFinalMUSAudioProcessorEditor::~PrFinalMUSAudioProcessorEditor() {
+    forEachParameterId([this](const char* id) { audioProcessor.apvts.removeParameterListener(id, this); });
 }
 
-void PrFinalMUSAudioProcessorEditor::parameterChanged(const juce::String&, float)
-{
+void PrFinalMUSAudioProcessorEditor::parameterChanged(const juce::String&, float) {
     if (isLoadingPreset) return;
     juce::MessageManager::callAsync([this] {
         presetBox.setSelectedId(0, juce::dontSendNotification);
@@ -84,13 +78,16 @@ void PrFinalMUSAudioProcessorEditor::parameterChanged(const juce::String&, float
     });
 }
 
-void PrFinalMUSAudioProcessorEditor::refreshPresetBox()
-{
+void PrFinalMUSAudioProcessorEditor::forEachParameterId(const std::function<void(const char*)>& fn) {
+    for (auto id : { "delayTime", "volume", "dry", "wet", "delayMode", "tempoSync", "subdivision" })
+        fn(id);
+}
+
+void PrFinalMUSAudioProcessorEditor::refreshPresetBox() {
     presetBox.clear(juce::dontSendNotification);
     auto names = audioProcessor.presetManager.getPresetNames();
     int numBuiltIn = audioProcessor.presetManager.getNumBuiltInPresets();
-    for (int i = 0; i < names.size(); ++i)
-    {
+    for (int i = 0; i < names.size(); ++i) {
         // Separate built-ins from user presets visually
         if (i == numBuiltIn && numBuiltIn > 0)
             presetBox.addSeparator();
@@ -98,13 +95,11 @@ void PrFinalMUSAudioProcessorEditor::refreshPresetBox()
     }
 }
 
-void PrFinalMUSAudioProcessorEditor::paint (juce::Graphics& g)
-{
+void PrFinalMUSAudioProcessorEditor::paint (juce::Graphics& g) {
     g.fillAll(getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId));
 }
 
-void PrFinalMUSAudioProcessorEditor::resized()
-{
+void PrFinalMUSAudioProcessorEditor::resized() {
     auto area = getLocalBounds().reduced(8);
     auto topBar = area.removeFromTop(30);
     presetBox.setBounds(topBar.removeFromLeft(topBar.getWidth() - 140).reduced(0, 2));
