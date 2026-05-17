@@ -79,7 +79,7 @@ void PrFinalMUSAudioProcessorEditor::parameterChanged(const juce::String&, float
 }
 
 void PrFinalMUSAudioProcessorEditor::forEachParameterId(const std::function<void(const char*)>& fn) {
-    for (auto id : { "delayTime", "volume", "dry", "wet", "delayMode", "tempoSync", "subdivision" })
+    for (auto id : { "delayTime", "volume", "dry", "wet", "delayMode", "tempoSync", "subdivision", "euclideanPulses", "euclideanSteps" })
         fn(id);
 }
 

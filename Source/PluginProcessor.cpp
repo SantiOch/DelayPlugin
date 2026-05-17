@@ -92,6 +92,7 @@ void PrFinalMUSAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     delayBuffer.setSize(getTotalNumOutputChannels(), maxDelaySamples);
     delayBuffer.clear();
     writePosition = 0;
+    euclideanStep = 0; euclideanSampleCount = 0; euclideanPattern.clear();
 }
 
 void PrFinalMUSAudioProcessor::releaseResources() {
@@ -199,6 +200,75 @@ void PrFinalMUSAudioProcessor::processNormalDelay(juce::AudioBuffer<float> &buff
     writePosition = (writePosition + numSamples) % delayBuffer.getNumSamples();
 }
 
+// Bjorklund algorithm: distributes `pulses` as evenly as possible across `steps`
+std::vector<bool> PrFinalMUSAudioProcessor::generateEuclidean(int pulses, int steps) {
+    if (pulses <= 0) return std::vector<bool>(steps, false);
+    if (pulses >= steps) return std::vector<bool>(steps, true);
+
+    std::vector<int> counts(steps, 0);
+    std::vector<int> remainders(steps, 0);
+
+    int divisor = steps - pulses;
+    remainders[0] = pulses;
+    int level = 0;
+
+    do {
+        counts[level] = divisor / remainders[level];
+        remainders[level + 1] = divisor % remainders[level];
+        divisor = remainders[level];
+        ++level;
+    } while (remainders[level] > 1);
+    counts[level] = divisor;
+
+    std::function<void(int, std::vector<bool>&, int&)> build = [&](int lv, std::vector<bool>& result, int& idx) {
+        if (lv == -1) { result[idx++] = false; }
+        else if (lv == -2) { result[idx++] = true; }
+        else {
+            for (int i = 0; i < counts[lv]; ++i) build(lv - 1, result, idx);
+            if (remainders[lv] != 0) build(lv - 2, result, idx);
+        }
+    };
+
+    std::vector<bool> result(steps);
+    int idx = 0;
+    build(level, result, idx);
+    return result;
+}
+
+void PrFinalMUSAudioProcessor::processEuclideanDelay(juce::AudioBuffer<float>& buffer,
+                                                     int delaySamples,
+                                                     int numSamples,
+                                                     int totalNumInputChannels,
+                                                     float volume) {
+    int bufferSize  = delayBuffer.getNumSamples();
+    int patternSize = (int)euclideanPattern.size();
+    if (patternSize == 0) return;
+
+    int localStep  = euclideanStep;
+    int localCount = euclideanSampleCount;
+    int localWritePos = writePosition;
+
+    for (int i = 0; i < numSamples; ++i) {
+        int readPos = (localWritePos - delaySamples + bufferSize) % bufferSize;
+
+        for (int ch = 0; ch < totalNumInputChannels; ++ch) {
+            float echo = delayBuffer.getReadPointer(ch)[readPos] * volume;
+            delayBuffer.getWritePointer(ch)[localWritePos] = buffer.getReadPointer(ch)[i] + echo;
+            buffer.getWritePointer(ch)[i] = euclideanPattern[localStep] ? echo : 0.0f;
+        }
+
+        if (++localWritePos >= bufferSize) localWritePos = 0;
+        if (++localCount >= delaySamples) {
+            localCount = 0;
+            localStep = (localStep + 1) % patternSize;
+        }
+    }
+
+    euclideanStep        = localStep;
+    euclideanSampleCount = localCount;
+    writePosition        = localWritePos;
+}
+
 void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
 
     juce::ScopedNoDenormals noDenormals;
@@ -256,6 +326,18 @@ void PrFinalMUSAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         processReverseDelay(buffer, delaySamples, numSamples, totalNumInputChannels, volume);
     } else if (delayMode == "Ping Pong") {
         processPingPongDelay(buffer, delaySamples, numSamples, volume);
+    } else if (delayMode == "Euclidean") {
+        int pulses = (int)*apvts.getRawParameterValue("euclideanPulses");
+        int steps  = (int)*apvts.getRawParameterValue("euclideanSteps");
+        pulses = juce::jmin(pulses, steps);
+        // Regenerate pattern only when it changes
+        if ((int)euclideanPattern.size() != steps ||
+            std::count(euclideanPattern.begin(), euclideanPattern.end(), true) != pulses)
+        {
+            euclideanPattern = generateEuclidean(pulses, steps);
+            euclideanStep = 0; euclideanSampleCount = 0;
+        }
+        processEuclideanDelay(buffer, delaySamples, numSamples, totalNumInputChannels, volume);
     } else {
         processNormalDelay(buffer, delaySamples, numSamples, totalNumInputChannels, volume);
     }

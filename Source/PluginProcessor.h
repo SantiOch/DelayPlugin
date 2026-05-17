@@ -26,6 +26,10 @@ public:
     bool isPlaying  = false;
     juce::AudioBuffer<float> delayBuffer;
     int writePosition = 0;
+    // Euclidean state
+    std::vector<bool> euclideanPattern;
+    int euclideanStep       = 0;  // current step in the pattern
+    int euclideanSampleCount = 0; // samples elapsed in current step
     std::unordered_map<juce::String, float> mapa = {
         {"1/1",   4.0f},
         {"1/2",   2.0f},
@@ -76,9 +80,11 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
 private:
-    void processNormalDelay  (juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, int totalNumInputChannels, float volume);
-    void processPingPongDelay(juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, float volume);
-    void processReverseDelay (juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, int totalNumInputChannels, float volume);
+    void processNormalDelay    (juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, int totalNumInputChannels, float volume);
+    void processPingPongDelay  (juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, float volume);
+    void processReverseDelay   (juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, int totalNumInputChannels, float volume);
+    void processEuclideanDelay (juce::AudioBuffer<float>& buffer, int delaySamples, int numSamples, int totalNumInputChannels, float volume);
+    static std::vector<bool> generateEuclidean(int pulses, int steps);
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PrFinalMUSAudioProcessor)
 };
