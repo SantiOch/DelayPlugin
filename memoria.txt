@@ -1,0 +1,84 @@
+MEMORIA DEL PROYECTO FINAL
+Plugin de Audio: EchoForm
+Asignatura: Programación Musical
+Autor: Santiago Ochoa de Zabalegui
+
+================================================================================
+INTEGRANTES Y CONTRIBUCIONES
+================================================================================
+
+Integrante único: Santiago Ochoa de Zabalegui
+
+Al ser un proyecto individual, todas las contribuciones son del mismo autor:
+diseño de la arquitectura del plugin, implementación de todos los modos de
+procesamiento de audio, sistema de presets, interfaz de usuario, y depuración
+y refinamiento iterativo de cada funcionalidad.
+
+================================================================================
+DESCRIPCIÓN DEL PROYECTO
+================================================================================
+
+EchoForm es un plugin de audio de tipo delay desarrollado en C++ con el
+framework JUCE, distribuible en formatos VST3, AU y Standalone. El proyecto
+partió de un delay estéreo básico con control de tiempo y volumen, y fue
+evolucionando de forma iterativa hasta convertirse en un plugin con múltiples
+modos de procesamiento.
+
+Se implementaron todos los objetivos propuestos inicialmente: sincronización
+con el tempo del proyecto mediante subdivisiones musicales (incluyendo
+tresillos y notas con puntillo), modos estéreo, ping-pong y delay inverso,
+y un sistema de presets con guardado y carga de ajustes personalizados.
+
+Como extra no planteado inicialmente se implementó un modo de delay euclidiano,
+basado en el algoritmo de Bjorklund, que distribuye los ecos de forma rítmica
+dentro de un patrón configurable de N pulsos en K pasos. Este modo permite
+obtener patrones rítmicos complejos y musicalmente interesantes (E(3,8)
+corresponde al clave de son cubano; E(5,8) al ritmo de flamenco) aplicados
+directamente al comportamiento del delay.
+
+Adicionalmente se añadieron controles de señal dry/wet independientes,
+permitiendo mezclar la señal original con la procesada de forma flexible,
+al estilo de plugins profesionales como ReaDelay.
+
+================================================================================
+TECNOLOGÍA UTILIZADA
+================================================================================
+
+- Lenguaje: C++17
+- Framework: JUCE 7 (audio plugin framework)
+- Formatos de plugin: VST3, AU (Audio Unit), Standalone
+- Entorno de desarrollo: Xcode (macOS)
+- Gestión del proyecto: Projucer (herramienta de JUCE)
+- Control de versiones: Git
+
+Componentes clave de JUCE utilizados:
+- AudioProcessor / AudioProcessorEditor
+- AudioProcessorValueTreeState (gestión de parámetros y estado)
+- GenericAudioProcessorEditor (interfaz de usuario automática)
+- AudioPlayHead (lectura de BPM del host)
+- AudioBuffer<float> (procesamiento de audio por bloques)
+
+================================================================================
+IDEAS PARA CONTINUACIÓN Y MEJORA
+================================================================================
+
+1. Filtros y modulación en la señal de delay
+   Añadir un filtro paso-bajo o paso-alto aplicado a cada repetición del eco,
+   de forma que los ecos se vayan oscureciendo progresivamente (comportamiento
+   más natural y musical). Como extensión, un LFO podría modular el tiempo de
+   delay para crear efectos de chorus/flanger integrados.
+
+2. Difusión y granulación
+   Inspirado en plugins como Deelay (Sixth Sample), se podría añadir un modo
+   de difusión que dispersa temporalmente las repeticiones del eco, creando
+   texturas más densas y ambientales. La granulación permitiría fragmentar
+   el buffer de delay en granos pequeños y redistribuirlos, abriendo
+   posibilidades creativas muy distintas al delay convencional.
+
+================================================================================
+ENLACE AL REPOSITORIO
+================================================================================
+
+[Incluir enlace a GitHub u otro repositorio aquí]
+
+================================================================================
